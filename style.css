@@ -52,6 +52,11 @@
     display: none !important;
 }
 
+/* 已被搬出至浮動視窗的面板內容或其浮動容器 */
+.ext-panel-floating-hidden {
+    display: none !important;
+}
+
 .ext-panel-editing > .ext-panel-managed.ext-panel-hidden > * {
     opacity: 0.4 !important;
 }
