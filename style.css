@@ -24,6 +24,17 @@
     margin-right: 2px;
 }
 
+#ext-panel-version-info {
+    font-size: 0.7em;
+    color: #888;
+    opacity: 0.7;
+    margin-left: 4px;
+}
+
+#ext-panel-version-info a {
+    color: inherit;
+}
+
 #ext-panel-save {
     background-color: var(--active);
     color: #fff;
@@ -38,6 +49,11 @@
 
 /* 隱藏狀態不修改擴充功能的行內樣式。 */
 :not(.ext-panel-editing) > .ext-panel-hidden {
+    display: none !important;
+}
+
+/* 已被搬出至浮動視窗的面板內容或其浮動容器 */
+.ext-panel-floating-hidden {
     display: none !important;
 }
 

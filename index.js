@@ -3,11 +3,17 @@
 import { t } from '../../../i18n.js';
 
 const STORAGE_KEY = 'ext_panel_manager_state';
+const AUTHOR_PORTFOLIO_URL = 'https://classy-christmas-5c1.notion.site/Rainori-4188b3769594807babe7d3fd4074d118';
+const versionInfo = fetch(new URL('manifest.json', import.meta.url))
+    .then(r => r.json())
+    .then(m => `v${m.version} © <a href="${AUTHOR_PORTFOLIO_URL}" target="_blank" rel="noopener">${m.author}</a>`);
 const columns = [document.getElementById('extensions_settings'), document.getElementById('extensions_settings2')];
 let isEditing = false;
 let snapshot = null;
 let dragSrc = null;
 const markedPanels = new Map();
+const movedPanels = new Map();
+let hiddenFloatingElements = new Set();
 
 function loadState() {
     try {
@@ -26,6 +32,106 @@ function getManagedItems() {
     return columns.flatMap(col => Array.from(col.children).filter(el => el.id && el.querySelector('.inline-drawer-header')));
 }
 
+function findManagedContainer(target) {
+    let cur = target instanceof Element ? target : target?.parentElement;
+    while (cur && !columns.includes(cur)) {
+        if (columns.includes(cur.parentElement)) {
+            return cur.id && (cur.querySelector('.inline-drawer-header') || movedPanels.has(cur)) ? cur : null;
+        }
+        cur = cur.parentElement;
+    }
+    return null;
+}
+
+function findFloatingRoot(node) {
+    let candidate = null;
+    let cur = node.parentElement;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+        if (columns.some(col => cur.contains(col))) break;
+        const style = getComputedStyle(cur);
+        if (style.pointerEvents === 'none') break;
+        if (!cur.closest('.ext-panel-floating-hidden')) {
+            const rect = cur.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) break;
+        }
+        if (style.position === 'fixed' || style.position === 'absolute') {
+            candidate = cur;
+        }
+        cur = cur.parentElement;
+    }
+    return candidate || node;
+}
+
+function syncPoppedOutVisibility() {
+    for (const [container, nodes] of movedPanels) {
+        if (!container.isConnected) {
+            movedPanels.delete(container);
+            continue;
+        }
+        for (const node of nodes) {
+            if (!node.isConnected || container.contains(node)) {
+                nodes.delete(node);
+            }
+        }
+        if (nodes.size === 0) movedPanels.delete(container);
+    }
+
+    if (isEditing) return;
+
+    const rootUsage = new Map();
+    for (const [container, nodes] of movedPanels) {
+        const isHidden = container.classList.contains('ext-panel-hidden');
+        for (const node of nodes) {
+            const root = findFloatingRoot(node);
+            let entry = rootUsage.get(root);
+            if (!entry) {
+                entry = { hiddenNodes: [], hasVisible: false };
+                rootUsage.set(root, entry);
+            }
+            if (isHidden) entry.hiddenNodes.push(node);
+            else entry.hasVisible = true;
+        }
+    }
+
+    const nextHidden = new Set();
+    for (const [root, { hiddenNodes, hasVisible }] of rootUsage) {
+        if (hiddenNodes.length === 0) continue;
+        if (!hasVisible) nextHidden.add(root);
+        else hiddenNodes.forEach(node => nextHidden.add(node));
+    }
+
+    for (const el of hiddenFloatingElements) {
+        if (!nextHidden.has(el)) el.classList.remove('ext-panel-floating-hidden');
+    }
+    for (const el of nextHidden) {
+        if (!hiddenFloatingElements.has(el)) el.classList.add('ext-panel-floating-hidden');
+    }
+    hiddenFloatingElements = nextHidden;
+}
+
+function handlePopoutMutations(mutations) {
+    let changed = false;
+    for (const mutation of mutations) {
+        const container = findManagedContainer(mutation.target);
+        if (!container) continue;
+        for (const node of mutation.removedNodes) {
+            if (node instanceof Element && node.isConnected && !columns.some(col => col.contains(node))) {
+                let nodes = movedPanels.get(container);
+                if (!nodes) {
+                    nodes = new Set();
+                    movedPanels.set(container, nodes);
+                }
+                nodes.add(node);
+                changed = true;
+            }
+        }
+        if (mutation.addedNodes.length > 0 && movedPanels.has(container)) {
+            changed = true;
+        }
+    }
+    if (changed) syncPoppedOutVisibility();
+}
+
 function applyStoredState() {
     if (isEditing) return;
 
@@ -34,6 +140,7 @@ function applyStoredState() {
     const byId = new Map(items.map(el => [el.id, el]));
     const hidden = new Set(stored.hidden || []);
     items.forEach(el => el.classList.toggle('ext-panel-hidden', hidden.has(el.id)));
+    syncPoppedOutVisibility();
 
     const ordered = [[], []];
     (stored.order || []).forEach(({ id, col }) => {
@@ -117,10 +224,12 @@ function enterEditMode() {
         </button>
         <button id="ext-panel-cancel" type="button" title="${t`取消`}" class="menu_button menu_button_icon">
             <i class="fa-solid fa-xmark"></i>
-        </button>`;
+        </button>
+        <span id="ext-panel-version-info"></span>`;
     document.getElementById('ext-panel-manage-btn').replaceWith(group);
     group.querySelector('#ext-panel-save').onclick = confirmEditMode;
     group.querySelector('#ext-panel-cancel').onclick = cancelEditMode;
+    versionInfo.then(html => { group.querySelector('#ext-panel-version-info').innerHTML = html; });
     updateEditCount();
 }
 
@@ -232,6 +341,7 @@ function cleanupEditUI() {
     observer.takeRecords();
     isEditing = false;
     if (hasNewPanels) applyStoredState();
+    syncPoppedOutVisibility();
 }
 
 function createManageButton() {
@@ -256,5 +366,9 @@ columns.forEach(col => {
     col.addEventListener('dragend', onDragEnd);
 });
 applyStoredState();
-columns.forEach(col => observer.observe(col, { childList: true, subtree: true }));
+const popoutObserver = new MutationObserver(handlePopoutMutations);
+columns.forEach(col => {
+    observer.observe(col, { childList: true, subtree: true });
+    popoutObserver.observe(col, { childList: true, subtree: true });
+});
 setTimeout(() => observer.disconnect(), 15000);
