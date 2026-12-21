@@ -40,3 +40,8 @@
 3. 點選勾號以儲存設定，或點選叉號捨棄版面變更。編輯時會隱藏原生的更新通知、管理與安裝按鈕。
 
 進入編輯模式時會收合已展開的抽屜；取消會還原版面，但不會還原抽屜的展開狀態。
+
+## 連結
+
+- [Discord](https://discord.gg/P6kR5dpFVh)：提問與回報問題
+- [咖啡與菸｜C&C Notion](https://classy-christmas-5c1.notion.site/C-C-4188b3769594807babe7d3fd4074d118)：iiimabbie 的其他作品

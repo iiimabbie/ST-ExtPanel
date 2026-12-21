@@ -40,3 +40,8 @@ Organize panels on SillyTavern's Extensions settings page by hiding, reordering,
 3. Click the check mark to save, or the cross to discard the layout changes. The native update notice, manage, and install controls are hidden while editing.
 
 Entering edit mode collapses open drawers; cancelling restores the layout, but not their expanded state.
+
+## Links
+
+- [Discord](https://discord.gg/P6kR5dpFVh): questions and bug reports
+- [Coffee & Cigarettes (C&C) on Notion](https://classy-christmas-5c1.notion.site/C-C-4188b3769594807babe7d3fd4074d118): other works by iiimabbie

@@ -40,3 +40,8 @@
 3. 点击勾号保存设置，或点击叉号放弃布局更改。编辑时会隐藏原生的更新通知、管理与安装按钮。
 
 进入编辑模式时会收起已展开的抽屉；取消会恢复布局，但不会恢复抽屉的展开状态。
+
+## 链接
+
+- [Discord](https://discord.gg/P6kR5dpFVh)：提问与反馈问题
+- [咖啡与烟｜C&C Notion](https://classy-christmas-5c1.notion.site/C-C-4188b3769594807babe7d3fd4074d118)：iiimabbie 的其他作品
